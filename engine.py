@@ -540,6 +540,25 @@ def build_site(signals):
     with open(os.path.join(DOCS_DIR, "build_status.json"), "w", encoding="utf-8") as f:
         json.dump(status, f, indent=2)
 
+    if base_url:
+        idx_key = "f8a2c4e6b1d34970a5c7e9b2d4f6013a"
+        with open(os.path.join(DOCS_DIR, f"{idx_key}.txt"), "w", encoding="utf-8") as f:
+            f.write(idx_key)
+        try:
+            host = base_url.replace("https://", "").split("/")[0]
+            urls = [f"{root_url}/", f"{root_url}/digest.html"]
+            if signals:
+                urls.append(f"{root_url}/signals/{signals[0]['slug']}.html")
+            req = urllib.request.Request(
+                "https://api.indexnow.org/indexnow",
+                data=json.dumps({"host": host, "key": idx_key, "keyLocation": f"{root_url}/{idx_key}.txt", "urlList": urls}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            urllib.request.urlopen(req, timeout=10)
+        except Exception:
+            pass
+
 
 def run():
     os.makedirs(CARDS_DIR, exist_ok=True)
