@@ -1,0 +1,43 @@
+name: Insider Signal Daily Engine
+
+on:
+  schedule:
+    - cron: "15 13,22 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-dejavu-core
+          pip install --quiet pillow
+
+      - name: Run Insider Signal Engine
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python engine.py
+
+      - name: Publish updates
+        run: |
+          git config user.name "Insider Signal Bot"
+          git config user.email "bot@insidersignal.local"
+          git add docs/
+          if git diff --staged --quiet; then
+            echo "No new signals."
+          else
+            git commit -m "Insider update $(date -u +'%Y-%m-%d %H:%M UTC')"
+            git push
+          fi
